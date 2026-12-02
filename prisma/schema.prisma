@@ -48,6 +48,14 @@ enum PomodoroStatus {
   CANCELLED
 }
 
+enum PlannedSessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  SKIPPED
+  CANCELLED
+}
+
 // ==========================================
 // USER
 // ==========================================
@@ -65,6 +73,7 @@ model User {
   deadlines        Deadline[]
   studySessions    StudySession[]
   pomodoroSessions PomodoroSession[]
+  plannedStudySessions PlannedStudySession[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -113,6 +122,7 @@ model Subject {
   deadlines        Deadline[]
   studySessions    StudySession[]
   pomodoroSessions PomodoroSession[]
+  plannedStudySessions PlannedStudySession[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -142,6 +152,7 @@ model Topic {
   deadlines        Deadline[]
   studySessions    StudySession[]
   pomodoroSessions PomodoroSession[]
+  plannedStudySessions PlannedStudySession[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -201,12 +212,16 @@ model StudySession {
   topicId String?
   topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
+ plannedSessionId String? @unique
+ plannedSession   PlannedStudySession? @relation(fields: [plannedSessionId], references: [id], onDelete: SetNull)
+
   pomodoroSessions PomodoroSession[]
 
   startedAt       DateTime  @default(now())
   endedAt         DateTime?
   durationSeconds Int       @default(0)
   notes           String?
+  
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -250,6 +265,42 @@ model PomodoroSession {
   updatedAt DateTime @updatedAt
 
   @@index([userId, startedAt])
+  @@index([userId, status])
+  @@index([subjectId])
+  @@index([topicId])
+}
+
+// ==========================================
+// PLANNED STUDY SESSION
+// ==========================================
+
+model PlannedStudySession {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  topicId String?
+  topic   Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  studySession StudySession?
+
+  title       String
+  description String?
+
+  scheduledStartAt DateTime
+  scheduledEndAt   DateTime
+
+  status      PlannedSessionStatus @default(SCHEDULED)
+  completedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, scheduledStartAt])
   @@index([userId, status])
   @@index([subjectId])
   @@index([topicId])
