@@ -72,7 +72,7 @@ type PlannerClientProps = {
 // ==========================================
 
 const START_HOUR = 7;
-const END_HOUR = 22;
+const END_HOUR = 24;
 
 const HOUR_HEIGHT = 72;
 const MINUTE_HEIGHT = HOUR_HEIGHT / 60;
@@ -201,6 +201,9 @@ export default function PlannerClient({
     scheduledEndAt: "",
   });
 
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+
   // ==========================================
   // WEEK CALCULATION
   // ==========================================
@@ -254,22 +257,60 @@ export default function PlannerClient({
   // ==========================================
 
   function getSessionStyle(session: PlannedSession) {
-    const color = session.subject?.color ?? "#A78BFA";
+    const subjectColor = session.subject?.color ?? "#A78BFA";
 
-    const statusStyles: Record<SessionStatus, string> = {
-      SCHEDULED: "",
-      IN_PROGRESS: "opacity-100 ring-2 ring-purple-300",
-      COMPLETED: "opacity-65",
-      SKIPPED: "opacity-45",
-      CANCELLED: "opacity-40 line-through",
+    const statusStyles: Record<
+      SessionStatus,
+      {
+        backgroundColor: string;
+        borderLeftColor: string;
+        color: string;
+        className: string;
+        label: string;
+      }
+    > = {
+      SCHEDULED: {
+        backgroundColor: `${subjectColor}20`,
+        borderLeftColor: subjectColor,
+        color: "#29243b",
+        className: "hover:brightness-[0.97]",
+        label: "Scheduled",
+      },
+
+      IN_PROGRESS: {
+        backgroundColor: "#FFFBEB",
+        borderLeftColor: "#F59E0B",
+        color: "#92400E",
+        className: "ring-1 ring-amber-200 hover:brightness-[0.97]",
+        label: "In Progress",
+      },
+
+      COMPLETED: {
+        backgroundColor: "#ECFDF5",
+        borderLeftColor: "#10B981",
+        color: "#065F46",
+        className: "opacity-90",
+        label: "Completed",
+      },
+
+      SKIPPED: {
+        backgroundColor: "#FFF1F2",
+        borderLeftColor: "#F43F5E",
+        color: "#9F1239",
+        className: "opacity-75",
+        label: "Skipped",
+      },
+
+      CANCELLED: {
+        backgroundColor: "#F3F4F6",
+        borderLeftColor: "#9CA3AF",
+        color: "#6B7280",
+        className: "opacity-50 line-through",
+        label: "Cancelled",
+      },
     };
 
-    return {
-      backgroundColor: `${color}20`,
-      borderLeftColor: color,
-      color: "#29243b",
-      className: statusStyles[session.status],
-    };
+    return statusStyles[session.status];
   }
 
   // ==========================================
@@ -426,6 +467,83 @@ export default function PlannerClient({
       setFormError("Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
+    }
+  }
+  async function handleDeleteSession() {
+    if (!selectedSession || isDeleting) return;
+
+    const confirmed = window.confirm(
+      `Are you sure you want to delete "${selectedSession.title}"?`,
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setIsDeleting(true);
+      setFormError("");
+
+      const response = await fetch(`/api/planner/${selectedSession.id}`, {
+        method: "DELETE",
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to delete session.");
+      }
+
+      setSessions((previousSessions) =>
+        previousSessions.filter((session) => session.id !== selectedSession.id),
+      );
+
+      closeModal();
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while deleting the session.",
+      );
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
+  async function handleStatusChange(status: SessionStatus) {
+    if (!selectedSession || isUpdatingStatus) return;
+
+    try {
+      setIsUpdatingStatus(true);
+      setFormError("");
+
+      const response = await fetch(`/api/planner/${selectedSession.id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ status }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || "Failed to update session status.");
+      }
+
+      setSessions((previousSessions) =>
+        previousSessions.map((session) =>
+          session.id === selectedSession.id ? result.session : session,
+        ),
+      );
+
+      setSelectedSession(result.session);
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "Something went wrong while updating the status.",
+      );
+    } finally {
+      setIsUpdatingStatus(false);
     }
   }
   // ==========================================
@@ -645,9 +763,25 @@ export default function PlannerClient({
                           }}
                           className={`absolute left-1 right-1 z-10 overflow-hidden rounded-xl border border-white/80 border-l-[3px] p-2 text-left shadow-[0_3px_12px_rgba(112,82,170,0.07)] backdrop-blur-sm transition hover:z-20 hover:shadow-md ${style.className}`}
                         >
-                          <p className="truncate text-[11px] font-bold leading-tight sm:text-xs">
-                            {session.title}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                session.status === "SCHEDULED"
+                                  ? "bg-blue-500"
+                                  : session.status === "IN_PROGRESS"
+                                    ? "bg-amber-500"
+                                    : session.status === "COMPLETED"
+                                      ? "bg-emerald-500"
+                                      : session.status === "SKIPPED"
+                                        ? "bg-rose-500"
+                                        : "bg-gray-400"
+                              }`}
+                            />
+
+                            <p className="truncate text-[11px] font-bold leading-tight sm:text-xs">
+                              {session.title}
+                            </p>
+                          </div>
 
                           {position.height >= 48 && (
                             <p className="mt-1 truncate text-[10px] opacity-75">
@@ -662,6 +796,11 @@ export default function PlannerClient({
                               {session.topic?.title ??
                                 session.subject?.name ??
                                 "General study"}
+                            </p>
+                          )}
+                          {position.height >= 72 && (
+                            <p className="mt-1 truncate text-[9px] font-semibold opacity-75">
+                              {style.label}
                             </p>
                           )}
 
@@ -686,11 +825,6 @@ export default function PlannerClient({
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-purple-100/70 bg-purple-50/20 px-5 py-4">
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-purple-400" />
-              <span className="text-xs text-[#9993aa]">Scheduled</span>
-            </div>
-
-            <div className="flex items-center gap-2">
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               <span className="text-xs text-[#9993aa]">Completed</span>
             </div>
@@ -699,11 +833,16 @@ export default function PlannerClient({
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
               <span className="text-xs text-[#9993aa]">In progress</span>
             </div>
+
+            <div className="flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
+              <span className="text-xs text-[#9993aa]">Skipped</span>
+            </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-[#9993aa]">
             <Clock3 size={14} />
-            <span>7:00 AM – 10:00 PM</span>
+            <span>7:00 AM – 12:00 AM</span>
           </div>
         </div>
       </div>
@@ -811,7 +950,7 @@ export default function PlannerClient({
                     updateFormField("description", event.target.value)
                   }
                   placeholder="What do you plan to study during this session?"
-                  className="w-full resize-none rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-[#29243b] outline-none transition placeholder:text-[#b5aec2] focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70"
+                  className="w-full resize-none rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-[#29243b] outline-none transition placeholder:text-[#b5aec2] focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70 disabled:cursor-not-allowed disabled:bg-purple-50/50 disabled:text-[#9993aa]"
                 />
               </div>
 
@@ -833,7 +972,7 @@ export default function PlannerClient({
                     onChange={(event) =>
                       updateFormField("subjectId", event.target.value)
                     }
-                    className="w-full rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70"
+                    className="w-full rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70 disabled:cursor-not-allowed disabled:bg-purple-50/50 disabled:text-[#9993aa]"
                   >
                     <option value="">No subject selected</option>
 
@@ -913,7 +1052,7 @@ export default function PlannerClient({
                       onChange={(event) =>
                         updateFormField("scheduledStartAt", event.target.value)
                       }
-                      className="w-full min-w-0 rounded-xl border border-purple-100 bg-white px-3 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70"
+                      className="w-full min-w-0 rounded-xl border border-purple-100 bg-white px-3 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70 disabled:cursor-not-allowed disabled:bg-purple-50/50 disabled:text-[#9993aa]"
                     />
                   </div>
 
@@ -935,11 +1074,47 @@ export default function PlannerClient({
                       onChange={(event) =>
                         updateFormField("scheduledEndAt", event.target.value)
                       }
-                      className="w-full min-w-0 rounded-xl border border-purple-100 bg-white px-3 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70"
+                      className="w-full min-w-0 rounded-xl border border-purple-100 bg-white px-3 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70 disabled:cursor-not-allowed disabled:bg-purple-50/50 disabled:text-[#9993aa]"
                     />
                   </div>
                 </div>
               </div>
+
+              {/* SESSION STATUS */}
+
+              {selectedSession && !isEditing && (
+                <div>
+                  <label
+                    htmlFor="session-status"
+                    className="mb-2 block text-sm font-semibold text-[#514664]"
+                  >
+                    Session Status
+                  </label>
+
+                  <div className="relative">
+                    <select
+                      id="session-status"
+                      value={selectedSession.status}
+                      disabled={isUpdatingStatus}
+                      onChange={(event) =>
+                        handleStatusChange(event.target.value as SessionStatus)
+                      }
+                      className="w-full rounded-xl border border-purple-100 bg-white px-4 py-3 text-sm text-[#514664] outline-none transition focus:border-purple-400 focus:ring-4 focus:ring-purple-100/70 disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <option value="SCHEDULED">Scheduled</option>
+                      <option value="IN_PROGRESS">In Progress</option>
+                      <option value="COMPLETED">Completed</option>
+                      <option value="SKIPPED">Skipped</option>
+                    </select>
+                  </div>
+
+                  {isUpdatingStatus && (
+                    <p className="mt-2 text-xs text-purple-500">
+                      Updating session status...
+                    </p>
+                  )}
+                </div>
+              )}
 
               {/* ERROR MESSAGE */}
 
@@ -955,6 +1130,26 @@ export default function PlannerClient({
               {/* ACTION BUTTONS */}
 
               <div className="flex flex-col-reverse gap-3 border-t border-purple-100/70 pt-5 sm:flex-row sm:justify-end">
+                {selectedSession && !isEditing && (
+                  <button
+                    type="button"
+                    onClick={handleDeleteSession}
+                    disabled={isDeleting || isUpdatingStatus}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-red-100 bg-red-50 px-5 py-3 text-sm font-semibold text-red-600 transition hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isDeleting ? (
+                      <>
+                        <Loader2 size={17} className="animate-spin" />
+                        Deleting...
+                      </>
+                    ) : (
+                      <>
+                        <X size={17} />
+                        Delete Session
+                      </>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={closeModal}
