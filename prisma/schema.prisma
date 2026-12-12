@@ -256,6 +256,7 @@ model PomodoroSession {
   startedAt DateTime  @default(now())
   endedAt   DateTime?
   pausedAt  DateTime?
+  lastResumedAt DateTime?
 
   plannedDurationSeconds Int
   elapsedSeconds         Int     @default(0)
