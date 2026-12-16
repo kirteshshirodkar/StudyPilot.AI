@@ -23,6 +23,7 @@ import {
   Plus,
   UserRound,
   LogOut,
+  NotebookPen,
 } from "lucide-react";
 
 const navigation = [
@@ -30,6 +31,7 @@ const navigation = [
   { label: "My Planner", href: "/planner", icon: CalendarDays },
   { label: "My Subjects", href: "/subjects", icon: BookOpen },
   { label: "AI Study Buddy", href: "/ai-study", icon: Brain },
+  { label: "Revision Notes", href: "/revision-notes", icon: NotebookPen },
   { label: "Focus Room", href: "/focus", icon: Timer },
   { label: "My Progress", href: "/progress", icon: ChartNoAxesCombined },
   { label: "Deadlines", href: "/deadlines", icon: Flag },

@@ -56,6 +56,14 @@ enum PlannedSessionStatus {
   CANCELLED
 }
 
+
+enum RevisionDifficulty {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+
 // ==========================================
 // USER
 // ==========================================
@@ -74,6 +82,7 @@ model User {
   studySessions    StudySession[]
   pomodoroSessions PomodoroSession[]
   plannedStudySessions PlannedStudySession[]
+  revisionNotes RevisionNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -123,6 +132,7 @@ model Subject {
   studySessions    StudySession[]
   pomodoroSessions PomodoroSession[]
   plannedStudySessions PlannedStudySession[]
+  revisionNotes RevisionNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -153,6 +163,7 @@ model Topic {
   studySessions    StudySession[]
   pomodoroSessions PomodoroSession[]
   plannedStudySessions PlannedStudySession[]
+  revisionNotes RevisionNote[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -306,3 +317,31 @@ model PlannedStudySession {
   @@index([subjectId])
   @@index([topicId])
 }
+
+
+model RevisionNote {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  subjectId String
+  subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  topicId String?
+  topic   Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  title      String
+  content    String @db.Text
+  summary    String? @db.Text
+
+  difficulty RevisionDifficulty @default(INTERMEDIATE)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([subjectId])
+  @@index([topicId])
+}
+
