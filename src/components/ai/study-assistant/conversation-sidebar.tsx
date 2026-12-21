@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -21,6 +20,7 @@ interface ConversationSidebarProps {
   onNewConversation: () => void;
   onSelectConversation: (conversationId: string) => void;
   onDeleteConversation: (conversationId: string) => Promise<void>;
+  className?: string;
 }
 
 function formatConversationDate(dateString: string) {
@@ -32,8 +32,7 @@ function formatConversationDate(dateString: string) {
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
 
-  const isYesterday =
-    date.toDateString() === yesterday.toDateString();
+  const isYesterday = date.toDateString() === yesterday.toDateString();
 
   if (isToday) {
     return "Today";
@@ -56,17 +55,18 @@ export default function ConversationSidebar({
   onNewConversation,
   onSelectConversation,
   onDeleteConversation,
+  className = "",
 }: ConversationSidebarProps) {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const handleDelete = async (
     event: React.MouseEvent<HTMLButtonElement>,
-    conversationId: string
+    conversationId: string,
   ) => {
     event.stopPropagation();
 
     const confirmed = window.confirm(
-      "Are you sure you want to delete this conversation?"
+      "Are you sure you want to delete this conversation?",
     );
 
     if (!confirmed) return;
@@ -82,7 +82,9 @@ export default function ConversationSidebar({
   };
 
   return (
-    <aside className="flex min-h-[650px] flex-col overflow-hidden rounded-[26px] border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl">
+    <aside
+      className={`flex min-h-0 flex-col overflow-hidden rounded-[26px] border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl ${className}`}
+    >
       {/* Header */}
       <div className="border-b border-purple-100/80 p-5">
         <div className="mb-4 flex items-center justify-between">
@@ -159,12 +161,10 @@ export default function ConversationSidebar({
         {/* Conversation Items */}
         {!loading &&
           conversations.map((conversation) => {
-            const isActive =
-              activeConversationId === conversation.id;
+            const isActive = activeConversationId === conversation.id;
 
             const lastMessage =
-              conversation.messages?.[0]?.content ??
-              "No messages yet";
+              conversation.messages?.[0]?.content ?? "No messages yet";
 
             const isDeleting = deletingId === conversation.id;
 
@@ -173,14 +173,9 @@ export default function ConversationSidebar({
                 key={conversation.id}
                 role="button"
                 tabIndex={0}
-                onClick={() =>
-                  onSelectConversation(conversation.id)
-                }
+                onClick={() => onSelectConversation(conversation.id)}
                 onKeyDown={(event) => {
-                  if (
-                    event.key === "Enter" ||
-                    event.key === " "
-                  ) {
+                  if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     onSelectConversation(conversation.id);
                   }
@@ -219,10 +214,7 @@ export default function ConversationSidebar({
                         className="shrink-0 rounded-lg p-1 text-[#b4adc2] opacity-100 transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed"
                       >
                         {isDeleting ? (
-                          <Loader2
-                            size={14}
-                            className="animate-spin"
-                          />
+                          <Loader2 size={14} className="animate-spin" />
                         ) : (
                           <Trash2 size={14} />
                         )}
@@ -245,9 +237,7 @@ export default function ConversationSidebar({
 
                       <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[9px] text-[#aaa3b8]">
                         <Clock3 size={10} />
-                        {formatConversationDate(
-                          conversation.updatedAt
-                        )}
+                        {formatConversationDate(conversation.updatedAt)}
                       </span>
                     </div>
                   </div>
