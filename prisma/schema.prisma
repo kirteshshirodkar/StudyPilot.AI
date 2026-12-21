@@ -56,13 +56,16 @@ enum PlannedSessionStatus {
   CANCELLED
 }
 
-
 enum RevisionDifficulty {
   BEGINNER
   INTERMEDIATE
   ADVANCED
 }
 
+enum AIMessageRole {
+  USER
+  ASSISTANT
+}
 
 // ==========================================
 // USER
@@ -77,12 +80,13 @@ model User {
 
   profile StudentProfile?
 
-  subjects         Subject[]
-  deadlines        Deadline[]
-  studySessions    StudySession[]
-  pomodoroSessions PomodoroSession[]
+  subjects             Subject[]
+  deadlines            Deadline[]
+  studySessions        StudySession[]
+  pomodoroSessions     PomodoroSession[]
   plannedStudySessions PlannedStudySession[]
-  revisionNotes RevisionNote[]
+  revisionNotes        RevisionNote[]
+  aiConversations      AIConversation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -127,12 +131,13 @@ model Subject {
   color              String  @default("#A78BFA")
   targetHoursPerWeek Int?
 
-  topics           Topic[]
-  deadlines        Deadline[]
-  studySessions    StudySession[]
-  pomodoroSessions PomodoroSession[]
+  topics               Topic[]
+  deadlines            Deadline[]
+  studySessions        StudySession[]
+  pomodoroSessions     PomodoroSession[]
   plannedStudySessions PlannedStudySession[]
-  revisionNotes RevisionNote[]
+  revisionNotes        RevisionNote[]
+  aiConversations      AIConversation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -159,11 +164,12 @@ model Topic {
   order            Int         @default(0)
   completedAt      DateTime?
 
-  deadlines        Deadline[]
-  studySessions    StudySession[]
-  pomodoroSessions PomodoroSession[]
+  deadlines            Deadline[]
+  studySessions        StudySession[]
+  pomodoroSessions     PomodoroSession[]
   plannedStudySessions PlannedStudySession[]
-  revisionNotes RevisionNote[]
+  revisionNotes        RevisionNote[]
+  aiConversations      AIConversation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -223,8 +229,8 @@ model StudySession {
   topicId String?
   topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
- plannedSessionId String? @unique
- plannedSession   PlannedStudySession? @relation(fields: [plannedSessionId], references: [id], onDelete: SetNull)
+  plannedSessionId String?              @unique
+  plannedSession   PlannedStudySession? @relation(fields: [plannedSessionId], references: [id], onDelete: SetNull)
 
   pomodoroSessions PomodoroSession[]
 
@@ -232,7 +238,6 @@ model StudySession {
   endedAt         DateTime?
   durationSeconds Int       @default(0)
   notes           String?
-  
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -264,9 +269,9 @@ model PomodoroSession {
   mode   PomodoroMode   @default(FOCUS)
   status PomodoroStatus @default(RUNNING)
 
-  startedAt DateTime  @default(now())
-  endedAt   DateTime?
-  pausedAt  DateTime?
+  startedAt     DateTime  @default(now())
+  endedAt       DateTime?
+  pausedAt      DateTime?
   lastResumedAt DateTime?
 
   plannedDurationSeconds Int
@@ -296,7 +301,7 @@ model PlannedStudySession {
   subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
 
   topicId String?
-  topic   Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
   studySession StudySession?
 
@@ -318,7 +323,6 @@ model PlannedStudySession {
   @@index([topicId])
 }
 
-
 model RevisionNote {
   id String @id @default(cuid())
 
@@ -329,11 +333,11 @@ model RevisionNote {
   subject   Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
 
   topicId String?
-  topic   Topic? @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
 
-  title      String
-  content    String @db.Text
-  summary    String? @db.Text
+  title   String
+  content String  @db.Text
+  summary String? @db.Text
 
   difficulty RevisionDifficulty @default(INTERMEDIATE)
 
@@ -345,3 +349,48 @@ model RevisionNote {
   @@index([topicId])
 }
 
+// ==========================================
+// AI CONVERSATION
+// ==========================================
+
+model AIConversation {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  subjectId String?
+  subject   Subject? @relation(fields: [subjectId], references: [id], onDelete: SetNull)
+
+  topicId String?
+  topic   Topic?  @relation(fields: [topicId], references: [id], onDelete: SetNull)
+
+  title String @default("New conversation")
+
+  messages AIMessage[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, updatedAt])
+  @@index([subjectId])
+  @@index([topicId])
+}
+
+// ==========================================
+// AI MESSAGE
+// ==========================================
+
+model AIMessage {
+  id String @id @default(cuid())
+
+  conversationId String
+  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  role    AIMessageRole
+  content String        @db.Text
+
+  createdAt DateTime @default(now())
+
+  @@index([conversationId, createdAt])
+}
