@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -50,15 +49,14 @@ export interface AIConversation {
 export default function StudyAssistantPage() {
   const [conversations, setConversations] = useState<AIConversation[]>([]);
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
-
   const [selectedSubjectId, setSelectedSubjectId] = useState("");
   const [selectedTopicId, setSelectedTopicId] = useState("");
-
-  const [activeConversationId, setActiveConversationId] =
-    useState<string | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null);
 
   const [loading, setLoading] = useState(true);
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // ==========================================
   // FETCH INITIAL DATA
@@ -69,8 +67,12 @@ export default function StudyAssistantPage() {
       setLoading(true);
 
       const [conversationResponse, subjectResponse] = await Promise.all([
-        fetch("/api/ai/assistant", { cache: "no-store" }),
-        fetch("/api/subjects", { cache: "no-store" }),
+        fetch("/api/ai/assistant", {
+          cache: "no-store",
+        }),
+        fetch("/api/subjects", {
+          cache: "no-store",
+        }),
       ]);
 
       if (!conversationResponse.ok || !subjectResponse.ok) {
@@ -94,14 +96,13 @@ export default function StudyAssistantPage() {
   }, [fetchInitialData]);
 
   // ==========================================
-  // NEW CONVERSATION
+  // CREATE NEW CONVERSATION
   // ==========================================
 
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setSelectedSubjectId("");
     setSelectedTopicId("");
-    setMobileSidebarOpen(false);
   };
 
   // ==========================================
@@ -110,7 +111,6 @@ export default function StudyAssistantPage() {
 
   const handleSelectConversation = (conversationId: string) => {
     setActiveConversationId(conversationId);
-    setMobileSidebarOpen(false);
   };
 
   // ==========================================
@@ -119,17 +119,16 @@ export default function StudyAssistantPage() {
 
   const handleDeleteConversation = async (conversationId: string) => {
     try {
-      const response = await fetch(
-        `/api/ai/assistant/${conversationId}`,
-        { method: "DELETE" }
-      );
+      const response = await fetch(`/api/ai/assistant/${conversationId}`, {
+        method: "DELETE",
+      });
 
       if (!response.ok) {
         throw new Error("Failed to delete conversation.");
       }
 
       setConversations((previous) =>
-        previous.filter((item) => item.id !== conversationId)
+        previous.filter((item) => item.id !== conversationId),
       );
 
       if (activeConversationId === conversationId) {
@@ -162,84 +161,63 @@ export default function StudyAssistantPage() {
   };
 
   return (
-    <main className="relative isolate min-h-[calc(100dvh-100px)] w-full">
+    <div className="relative min-h-[calc(100vh-100px)] overflow-hidden">
+      {/* Ambient background */}
+      <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-purple-200/30 blur-[100px]" />
 
-      {/* Ambient Background */}
-      <div className="pointer-events-none absolute -left-20 top-10 -z-10 h-72 w-72 rounded-full bg-purple-200/30 blur-[100px]" />
+      <div className="pointer-events-none absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-violet-200/30 blur-[100px]" />
 
-      <div className="pointer-events-none absolute -right-20 bottom-10 -z-10 h-72 w-72 rounded-full bg-violet-200/30 blur-[100px]" />
+      <div className="relative z-10 flex flex-col gap-6">
+        {/* Page heading */}
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open conversation history"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-100 bg-white text-purple-600 shadow-sm lg:hidden"
+              >
+                <Menu size={20} />
+              </button>
 
-      <div className="relative flex flex-col gap-5 sm:gap-6">
+              <div>
+                {" "}
+                <div className="mb-2 flex items-center gap-2">
+                  <div className="rounded-xl bg-purple-100 p-2 text-purple-600">
+                    <Bot size={19} />
+                  </div>
 
-        {/* ================================== */}
-        {/* PAGE HEADER */}
-        {/* ================================== */}
-
-        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-
-          {/* Title Section */}
-          <div className="flex min-w-0 items-start gap-3">
-
-            {/* Mobile History Button */}
-            <button
-              type="button"
-              onClick={() => setMobileSidebarOpen(true)}
-              aria-label="Open conversation history"
-              aria-expanded={mobileSidebarOpen}
-              className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-purple-100 bg-white text-purple-600 shadow-sm transition hover:bg-purple-50 active:scale-95 lg:hidden"
-            >
-              <Menu size={20} />
-            </button>
-
-            {/* Heading */}
-            <div className="min-w-0">
-
-              <div className="mb-2 flex flex-wrap items-center gap-2">
-                <div className="rounded-xl bg-purple-100 p-2 text-purple-600">
-                  <Bot size={18} />
+                  <span className="text-xs font-semibold uppercase tracking-[0.2em] text-purple-600">
+                    Your Personal AI Tutor
+                  </span>
                 </div>
-
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-purple-600 sm:text-xs sm:tracking-[0.2em]">
-                  Your Personal AI Tutor
-                </span>
               </div>
-
-              <h1 className="text-2xl font-bold tracking-tight text-[#29243b] sm:text-3xl lg:text-[34px]">
-                AI Study Buddy
-                <span className="ml-2 text-purple-500">✦</span>
-              </h1>
-
-              <p className="mt-1.5 max-w-lg text-xs leading-6 text-[#9993aa] sm:text-sm">
-                Ask anything, understand everything, and learn smarter.
-              </p>
             </div>
+
+            <h1 className="text-2xl font-bold tracking-tight text-[#29243b] sm:text-3xl">
+              AI Study Buddy
+              <span className="ml-2 inline-block">✦</span>
+            </h1>
+
+            <p className="mt-2 text-sm text-[#9993aa]">
+              Ask anything, understand everything, and learn smarter.
+            </p>
           </div>
 
-          {/* Gemini Badge */}
-          <div className="hidden shrink-0 items-center gap-2 rounded-2xl border border-purple-100 bg-white/80 px-4 py-3 shadow-sm backdrop-blur-xl sm:flex">
-            <div className="rounded-lg bg-purple-100 p-2">
-              <Sparkles size={16} className="text-purple-600" />
-            </div>
-
-            <div>
-              <p className="text-xs font-semibold text-[#514968]">
-                Powered by Gemini
-              </p>
-              <p className="mt-0.5 text-[10px] text-[#aaa3b8]">
-                Your intelligent study companion
-              </p>
-            </div>
+          <div className="hidden items-center gap-2 rounded-2xl border border-purple-100 bg-white/70 px-4 py-3 shadow-sm backdrop-blur-xl sm:flex">
+            <Sparkles size={17} className="text-purple-500" />
+            <span className="text-xs font-medium text-[#756d88]">
+              Powered by Gemini AI
+            </span>
           </div>
-        </header>
+        </div>
 
-        {/* ================================== */}
-        {/* MAIN ASSISTANT LAYOUT */}
-        {/* ================================== */}
+        {/* Main assistant layout */}
 
-        <div className="grid min-h-[560px] grid-cols-1 gap-4 lg:min-h-[680px] lg:grid-cols-[270px_minmax(0,1fr)] xl:grid-cols-[290px_minmax(0,1fr)]">
-
-          {/* Desktop Sidebar */}
-          <aside className="hidden min-h-0 lg:block">
+        {/* Desktop Conversation Sidebar */}
+        <div className="grid min-h-[650px] grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
+          <div className="hidden min-h-0 lg:block">
             <ConversationSidebar
               conversations={conversations}
               activeConversationId={activeConversationId}
@@ -248,7 +226,7 @@ export default function StudyAssistantPage() {
               onSelectConversation={handleSelectConversation}
               onDeleteConversation={handleDeleteConversation}
             />
-          </aside>
+          </div>
 
           {/* Main Chat */}
           <div className="min-w-0">
@@ -265,75 +243,61 @@ export default function StudyAssistantPage() {
             />
           </div>
         </div>
-      </div>
 
-      {/* ================================== */}
-      {/* MOBILE CONVERSATION DRAWER */}
-      {/* ================================== */}
+        {/* Mobile Conversation Drawer */}
+        {mobileSidebarOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            {/* Backdrop */}
+            <button
+              type="button"
+              aria-label="Close conversation history"
+              onClick={() => setMobileSidebarOpen(false)}
+              className="absolute inset-0 bg-[#29243b]/35 backdrop-blur-sm"
+            />
 
-      {mobileSidebarOpen && (
-        <div className="fixed inset-0 z-[100] lg:hidden">
-
-          {/* Backdrop */}
-          <button
-            type="button"
-            aria-label="Close conversation history"
-            onClick={() => setMobileSidebarOpen(false)}
-            className="absolute inset-0 bg-[#29243b]/40 backdrop-blur-[3px]"
-          />
-
-          {/* Drawer */}
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Conversation history"
-            className="absolute inset-y-0 left-0 flex w-[min(86vw,340px)] flex-col border-r border-purple-100 bg-[#faf9ff] p-3 shadow-2xl"
-          >
-
-            {/* Drawer Header */}
-            <div className="mb-3 flex items-center justify-between px-2 py-2">
-
-              <div>
-                <div className="flex items-center gap-2">
-                  <div className="rounded-lg bg-purple-100 p-1.5 text-purple-600">
-                    <Bot size={15} />
-                  </div>
-
+            {/* Drawer */}
+            <div className="absolute inset-y-0 left-0 flex w-[min(85vw,340px)] flex-col bg-[#faf9ff] p-3 shadow-2xl animate-in slide-in-from-left duration-200">
+              <div className="mb-3 flex items-center justify-between px-2 py-1">
+                <div>
                   <p className="text-sm font-bold text-[#29243b]">
-                    StudyPilot AI
+                    Conversation History
+                  </p>
+                  <p className="text-xs text-[#9993aa]">
+                    Your previous study sessions
                   </p>
                 </div>
 
-                <p className="mt-1 text-[11px] text-[#9993aa]">
-                  Your conversation history
-                </p>
+                <button
+                  type="button"
+                  onClick={() => setMobileSidebarOpen(false)}
+                  aria-label="Close menu"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-purple-100 bg-white text-[#756d88]"
+                >
+                  <X size={18} />
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setMobileSidebarOpen(false)}
-                aria-label="Close menu"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-purple-100 bg-white text-[#756d88] transition hover:bg-purple-50"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            {/* Drawer Sidebar */}
-            <div className="min-h-0 flex-1">
-              <ConversationSidebar
-                conversations={conversations}
-                activeConversationId={activeConversationId}
-                loading={loading}
-                onNewConversation={handleNewConversation}
-                onSelectConversation={handleSelectConversation}
-                onDeleteConversation={handleDeleteConversation}
-                className="h-full"
-              />
+              <div className="min-h-0 flex-1">
+                <ConversationSidebar
+                  conversations={conversations}
+                  activeConversationId={activeConversationId}
+                  loading={loading}
+                  onNewConversation={() => {
+                    handleNewConversation();
+                    setMobileSidebarOpen(false);
+                  }}
+                  onSelectConversation={(id) => {
+                    handleSelectConversation(id);
+                    setMobileSidebarOpen(false);
+                  }}
+                  onDeleteConversation={handleDeleteConversation}
+                  className="h-full"
+                />
+              </div>
             </div>
           </div>
-        </div>
-      )}
-    </main>
+        )}
+      </div>
+    </div>
   );
 }
