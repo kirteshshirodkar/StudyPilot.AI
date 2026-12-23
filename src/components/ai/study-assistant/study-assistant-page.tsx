@@ -191,8 +191,8 @@ export default function StudyAssistantPage() {
         <div
           className="
             grid min-h-[650px] grid-cols-1 gap-4
-            lg:h-[calc(100dvh-250px)] lg:min-h-[520px] lg:max-h-[900px]
-            lg:grid-cols-[280px_minmax(0,1fr)]
+            lg:h-[calc(100dvh-220px)] lg:min-h-[560px] lg:max-h-[1000px]
+            lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]
             lg:overflow-hidden
           "
         >

@@ -293,16 +293,16 @@ export default function ChatInterface({
   return (
     <section className="flex h-[650px] min-h-0 flex-col overflow-hidden rounded-2xl border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl sm:rounded-[26px] lg:h-full lg:min-h-0">
       {/* Chat Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-purple-100/80 bg-white/60 px-3 py-3 sm:gap-3 sm:px-5 sm:py-4">
+      <div className="flex items-center justify-between gap-3 border-b border-purple-100/80 bg-white/60 px-5 py-5 sm:gap-3 sm:px-7 sm:py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50 sm:h-11 sm:w-11 sm:rounded-2xl">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50 sm:h-11 sm:w-11 sm:rounded-2xl">
             <Bot size={22} />
 
             <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-green-400" />
           </div>
 
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-bold text-[#29243b]">
+            <h2 className="truncate text-base font-bold text-[#29243b] sm:text-lg">
               StudyPilot AI
             </h2>
 
@@ -323,7 +323,7 @@ export default function ChatInterface({
 
       {/* Subject and Topic Selector */}
       {!conversationId && (
-        <div className="border-b border-purple-100/70 bg-purple-50/20 px-3 py-3 sm:px-5 sm:py-4">
+        <div className="shrink-0 border-b border-purple-100/70 bg-purple-50/20 px-5 py-4 sm:px-7">
           <SubjectSelector
             subjects={subjects}
             selectedSubjectId={selectedSubjectId}
@@ -359,7 +359,7 @@ export default function ChatInterface({
       {/* Messages Area */}
       <div
         ref={messagesContainerRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-4 py-6 sm:px-6"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-5 py-7 sm:px-8 sm:py-8"
       >
         {/* Empty State */}
         {messages.length === 0 && !sendingMessage && (
@@ -368,11 +368,11 @@ export default function ChatInterface({
               <Sparkles size={34} />
             </div>
 
-            <h3 className="text-xl font-bold text-[#29243b]">
+            <h3 className="text-2xl font-bold text-[#29243b] sm:text-3xl">
               Hey, ready to learn?
             </h3>
 
-            <p className="mt-2 max-w-sm text-sm leading-6 text-[#9993aa]">
+            <p className="mt-3 max-w-lg text-base leading-7 text-[#9993aa]">
               Ask me anything about your subjects, clarify difficult concepts,
               or explore something completely new.
             </p>
@@ -399,7 +399,7 @@ export default function ChatInterface({
         )}
 
         {/* Messages */}
-        <div className="space-y-6">
+        <div className="space-y-8">
           {messages.map((message) => (
             <ChatMessage key={message.id} message={message} />
           ))}
