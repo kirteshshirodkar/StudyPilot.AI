@@ -298,9 +298,21 @@ export default function ChatInterface({
   // ==========================================
 
   return (
-    <section className="flex h-[650px] min-h-0 flex-col overflow-hidden rounded-2xl border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl sm:rounded-[26px] lg:h-full lg:min-h-0">
+    <section
+      className={`
+    flex w-full min-w-0 flex-col overflow-hidden
+    border border-purple-100/80 bg-white/75
+    shadow-[0_8px_35px_rgba(112,82,180,0.06)]
+    backdrop-blur-xl
+    ${
+      isFullscreen
+        ? "h-full min-h-0 rounded-none"
+        : "h-[650px] min-h-0 rounded-2xl sm:rounded-[26px] lg:h-full"
+    }
+  `}
+    >
       {/* Chat Header */}
-      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-purple-100/80 bg-white/70 px-4 py-4 sm:px-7">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-purple-100/80 bg-white/70 px-3 py-4 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
           <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50 sm:rounded-2xl">
             <Bot size={22} />

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -78,18 +77,13 @@ export default function StudyAssistantPage() {
   // This also handles exiting with the Escape key.
   useEffect(() => {
     const handleFullscreenChange = () => {
-      setIsFullscreen(
-        document.fullscreenElement === workspaceRef.current,
-      );
+      setIsFullscreen(document.fullscreenElement === workspaceRef.current);
     };
 
     document.addEventListener("fullscreenchange", handleFullscreenChange);
 
     return () => {
-      document.removeEventListener(
-        "fullscreenchange",
-        handleFullscreenChange,
-      );
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
   }, []);
 
@@ -223,20 +217,30 @@ export default function StudyAssistantPage() {
         </div>
 
         {/* Desktop workspace */}
+
         <div
           ref={workspaceRef}
           className={`
-            grid min-h-[650px] grid-cols-1 gap-4
-            lg:grid-cols-[320px_minmax(0,1fr)]
-            xl:grid-cols-[350px_minmax(0,1fr)]
-            lg:h-[calc(100dvh-220px)] lg:min-h-[560px] lg:max-h-[1000px]
-            lg:overflow-hidden
-            ${
-              isFullscreen
-                ? "!h-screen !w-screen !max-h-none !min-h-0 !grid-cols-[320px_minmax(0,1fr)] !gap-5 overflow-hidden bg-[#f8f7ff] p-4 sm:p-6 xl:!grid-cols-[350px_minmax(0,1fr)]"
-                : ""
-            }
-          `}
+    grid min-h-[650px] w-full min-w-0 grid-cols-1 gap-4
+    lg:grid-cols-[320px_minmax(0,1fr)]
+    xl:grid-cols-[350px_minmax(0,1fr)]
+    lg:h-[calc(100dvh-220px)] lg:min-h-[560px] lg:max-h-[1000px]
+    lg:overflow-hidden
+    ${
+      isFullscreen
+        ? `
+          fixed inset-0 z-[200]
+          !h-dvh !w-screen !max-h-none !min-h-0
+          !grid-cols-1 !gap-0 !overflow-hidden
+          !rounded-none bg-[#f8f7ff]
+          p-0
+          lg:!grid-cols-[320px_minmax(0,1fr)]
+          xl:!grid-cols-[350px_minmax(0,1fr)]
+          lg:!gap-5 lg:p-5
+        `
+        : ""
+    }
+  `}
         >
           {/* Desktop sidebar */}
           <div className="hidden min-h-0 overflow-hidden lg:block">
