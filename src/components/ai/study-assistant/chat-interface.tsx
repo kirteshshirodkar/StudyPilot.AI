@@ -1,12 +1,6 @@
-
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   Bot,
@@ -48,14 +42,14 @@ export default function ChatInterface({
   onConversationCreated,
   onConversationUpdated,
 }: ChatInterfaceProps) {
-  const [conversation, setConversation] =
-    useState<AIConversation | null>(null);
+  const [conversation, setConversation] = useState<AIConversation | null>(null);
 
   const [messages, setMessages] = useState<AIMessage[]>([]);
   const [loadingConversation, setLoadingConversation] = useState(false);
   const [sendingMessage, setSendingMessage] = useState(false);
   const [error, setError] = useState("");
 
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // ==========================================
@@ -63,9 +57,13 @@ export default function ChatInterface({
   // ==========================================
 
   const scrollToBottom = useCallback(() => {
-    messagesEndRef.current?.scrollIntoView({
+    const container = messagesContainerRef.current;
+
+    if (!container) return;
+
+    container.scrollTo({
+      top: container.scrollHeight,
       behavior: "smooth",
-      block: "end",
     });
   }, []);
 
@@ -93,32 +91,23 @@ export default function ChatInterface({
         setLoadingConversation(true);
         setError("");
 
-        const response = await fetch(
-          `/api/ai/assistant/${conversationId}`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
+        const response = await fetch(`/api/ai/assistant/${conversationId}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
 
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.error || "Unable to load conversation."
-          );
+          throw new Error(data.error || "Unable to load conversation.");
         }
 
-        const loadedConversation: AIConversation =
-          data.conversation;
+        const loadedConversation: AIConversation = data.conversation;
 
         setConversation(loadedConversation);
         setMessages(loadedConversation.messages ?? []);
       } catch (err) {
-        if (
-          err instanceof Error &&
-          err.name === "AbortError"
-        ) {
+        if (err instanceof Error && err.name === "AbortError") {
           return;
         }
 
@@ -127,7 +116,7 @@ export default function ChatInterface({
         setError(
           err instanceof Error
             ? err.message
-            : "Something went wrong while loading this conversation."
+            : "Something went wrong while loading this conversation.",
         );
       } finally {
         if (!controller.signal.aborted) {
@@ -193,17 +182,14 @@ export default function ChatInterface({
         const data = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            data.error || "Failed to create conversation."
-          );
+          throw new Error(data.error || "Failed to create conversation.");
         }
 
-        const createdConversation: AIConversation =
-          data.conversation;
+        const createdConversation: AIConversation = data.conversation;
 
         if (!createdConversation?.id) {
           throw new Error(
-            "The server did not return the created conversation."
+            "The server did not return the created conversation.",
           );
         }
 
@@ -219,23 +205,18 @@ export default function ChatInterface({
       // SEND FOLLOW-UP MESSAGE
       // --------------------------------------
 
-      response = await fetch(
-        `/api/ai/assistant/${conversationId}`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ question }),
-        }
-      );
+      response = await fetch(`/api/ai/assistant/${conversationId}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ question }),
+      });
 
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.error || "Failed to send message."
-        );
+        throw new Error(data.error || "Failed to send message.");
       }
 
       // Reload the complete conversation from the API.
@@ -243,12 +224,11 @@ export default function ChatInterface({
 
       const conversationResponse = await fetch(
         `/api/ai/assistant/${conversationId}`,
-        { cache: "no-store" }
+        { cache: "no-store" },
       );
 
       if (conversationResponse.ok) {
-        const conversationData =
-          await conversationResponse.json();
+        const conversationData = await conversationResponse.json();
 
         const updatedConversation: AIConversation =
           conversationData.conversation;
@@ -259,7 +239,7 @@ export default function ChatInterface({
         onConversationUpdated(updatedConversation);
       } else {
         throw new Error(
-          "Your message was processed, but the conversation could not be refreshed. Please reopen it."
+          "Your message was processed, but the conversation could not be refreshed. Please reopen it.",
         );
       }
     } catch (err) {
@@ -267,13 +247,13 @@ export default function ChatInterface({
 
       // Remove the optimistic user message if sending failed.
       setMessages((previous) =>
-        previous.filter((message) => message.id !== userMessage.id)
+        previous.filter((message) => message.id !== userMessage.id),
       );
 
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to send your message. Please try again."
+          : "Unable to send your message. Please try again.",
       );
 
       throw err;
@@ -288,7 +268,7 @@ export default function ChatInterface({
 
   if (loadingConversation) {
     return (
-      <div className="flex min-h-[650px] items-center justify-center rounded-[26px] border border-purple-100 bg-white/75 shadow-sm">
+      <div className="flex h-full min-h-[520px] items-center justify-center overflow-hidden rounded-[26px] border border-purple-100 bg-white/75 shadow-sm">
         <div className="flex flex-col items-center gap-3">
           <div className="rounded-2xl bg-purple-100 p-4 text-purple-600">
             <Loader2 size={28} className="animate-spin" />
@@ -311,12 +291,11 @@ export default function ChatInterface({
   // ==========================================
 
   return (
-    <section className="flex min-h-[650px] flex-col overflow-hidden rounded-[26px] border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl">
-
+    <section className="flex h-[650px] min-h-0 flex-col overflow-hidden rounded-2xl border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl sm:rounded-[26px] lg:h-full lg:min-h-0">
       {/* Chat Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-purple-100/80 bg-white/60 px-5 py-4">
+      <div className="flex items-center justify-between gap-2 border-b border-purple-100/80 bg-white/60 px-3 py-3 sm:gap-3 sm:px-5 sm:py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50">
+          <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50 sm:h-11 sm:w-11 sm:rounded-2xl">
             <Bot size={22} />
 
             <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-green-400" />
@@ -344,7 +323,7 @@ export default function ChatInterface({
 
       {/* Subject and Topic Selector */}
       {!conversationId && (
-        <div className="border-b border-purple-100/70 bg-purple-50/20 px-5 py-4">
+        <div className="border-b border-purple-100/70 bg-purple-50/20 px-3 py-3 sm:px-5 sm:py-4">
           <SubjectSelector
             subjects={subjects}
             selectedSubjectId={selectedSubjectId}
@@ -377,11 +356,14 @@ export default function ChatInterface({
       )}
 
       {/* Messages Area */}
-      <div className="flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-6">
-
+      {/* Messages Area */}
+      <div
+        ref={messagesContainerRef}
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain scroll-smooth px-4 py-6 sm:px-6"
+      >
         {/* Empty State */}
         {messages.length === 0 && !sendingMessage && (
-          <div className="flex min-h-[400px] flex-col items-center justify-center px-4 text-center">
+          <div className="flex min-h-full flex-col items-center justify-center px-3 py-8 text-center">
             <div className="mb-5 flex h-20 w-20 items-center justify-center rounded-[28px] bg-gradient-to-br from-purple-100 to-violet-100 text-purple-600 shadow-inner">
               <Sparkles size={34} />
             </div>
@@ -391,8 +373,8 @@ export default function ChatInterface({
             </h3>
 
             <p className="mt-2 max-w-sm text-sm leading-6 text-[#9993aa]">
-              Ask me anything about your subjects, clarify difficult
-              concepts, or explore something completely new.
+              Ask me anything about your subjects, clarify difficult concepts,
+              or explore something completely new.
             </p>
 
             <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -401,12 +383,12 @@ export default function ChatInterface({
                 "Give me a real-world example",
                 "Help me prepare for exams",
               ].map((suggestion) => (
-                <div
+                <span
                   key={suggestion}
                   className="rounded-xl border border-purple-100 bg-white/80 px-3 py-2 text-[11px] font-medium text-[#756d88]"
                 >
                   {suggestion}
-                </div>
+                </span>
               ))}
             </div>
 
@@ -417,41 +399,40 @@ export default function ChatInterface({
         )}
 
         {/* Messages */}
-        {messages.map((message) => (
-          <ChatMessage
-            key={message.id}
-            message={message}
-          />
-        ))}
+        <div className="space-y-6">
+          {messages.map((message) => (
+            <ChatMessage key={message.id} message={message} />
+          ))}
 
-        {/* Gemini Typing Indicator */}
-        {sendingMessage && (
-          <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-purple-100 bg-white text-purple-600">
-              <Bot size={18} />
-            </div>
+          {/* Gemini Typing Indicator */}
+          {sendingMessage && (
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-purple-100 bg-white text-purple-600">
+                <Bot size={18} />
+              </div>
 
-            <div className="rounded-2xl rounded-tl-sm border border-purple-100 bg-white px-4 py-3 shadow-sm">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-[#756d88]">
-                  StudyPilot is thinking
-                </span>
+              <div className="rounded-2xl rounded-tl-sm border border-purple-100 bg-white px-4 py-3 shadow-sm">
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-medium text-[#756d88]">
+                    StudyPilot is thinking
+                  </span>
 
-                <div className="flex gap-1">
-                  {[0, 1, 2].map((dot) => (
-                    <span
-                      key={dot}
-                      className="h-1.5 w-1.5 animate-bounce rounded-full bg-purple-500"
-                      style={{
-                        animationDelay: `${dot * 150}ms`,
-                      }}
-                    />
-                  ))}
+                  <div className="flex gap-1">
+                    {[0, 1, 2].map((dot) => (
+                      <span
+                        key={dot}
+                        className="h-1.5 w-1.5 animate-bounce rounded-full bg-purple-500"
+                        style={{
+                          animationDelay: `${dot * 150}ms`,
+                        }}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         <div ref={messagesEndRef} />
       </div>
@@ -473,11 +454,7 @@ export default function ChatInterface({
       )}
 
       {/* Chat Input */}
-      <ChatInput
-        onSendMessage={handleSendMessage}
-        isLoading={sendingMessage}
-      />
-
+      <ChatInput onSendMessage={handleSendMessage} isLoading={sendingMessage} />
     </section>
   );
 }

@@ -83,7 +83,7 @@ export default function ConversationSidebar({
 
   return (
     <aside
-      className={`flex min-h-0 flex-col overflow-hidden rounded-[26px] border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl ${className}`}
+      className={`flex h-full min-h-0 flex-col overflow-hidden rounded-[26px] border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl ${className}`}
     >
       {/* Header */}
       <div className="border-b border-purple-100/80 p-5">

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -55,24 +56,15 @@ export default function StudyAssistantPage() {
   const [activeConversationId, setActiveConversationId] = useState<
     string | null
   >(null);
-
   const [loading, setLoading] = useState(true);
-
-  // ==========================================
-  // FETCH INITIAL DATA
-  // ==========================================
 
   const fetchInitialData = useCallback(async () => {
     try {
       setLoading(true);
 
       const [conversationResponse, subjectResponse] = await Promise.all([
-        fetch("/api/ai/assistant", {
-          cache: "no-store",
-        }),
-        fetch("/api/subjects", {
-          cache: "no-store",
-        }),
+        fetch("/api/ai/assistant", { cache: "no-store" }),
+        fetch("/api/subjects", { cache: "no-store" }),
       ]);
 
       if (!conversationResponse.ok || !subjectResponse.ok) {
@@ -95,27 +87,15 @@ export default function StudyAssistantPage() {
     fetchInitialData();
   }, [fetchInitialData]);
 
-  // ==========================================
-  // CREATE NEW CONVERSATION
-  // ==========================================
-
   const handleNewConversation = () => {
     setActiveConversationId(null);
     setSelectedSubjectId("");
     setSelectedTopicId("");
   };
 
-  // ==========================================
-  // SELECT CONVERSATION
-  // ==========================================
-
   const handleSelectConversation = (conversationId: string) => {
     setActiveConversationId(conversationId);
   };
-
-  // ==========================================
-  // DELETE CONVERSATION
-  // ==========================================
 
   const handleDeleteConversation = async (conversationId: string) => {
     try {
@@ -140,10 +120,6 @@ export default function StudyAssistantPage() {
     }
   };
 
-  // ==========================================
-  // UPDATE CONVERSATIONS
-  // ==========================================
-
   const handleConversationCreated = (conversation: AIConversation) => {
     setConversations((previous) => [
       conversation,
@@ -161,15 +137,14 @@ export default function StudyAssistantPage() {
   };
 
   return (
-    <div className="relative min-h-[calc(100vh-100px)] overflow-hidden">
+    <div className="relative isolate min-h-0">
       {/* Ambient background */}
       <div className="pointer-events-none absolute -left-20 top-10 h-72 w-72 rounded-full bg-purple-200/30 blur-[100px]" />
-
       <div className="pointer-events-none absolute -right-20 bottom-10 h-72 w-72 rounded-full bg-violet-200/30 blur-[100px]" />
 
-      <div className="relative z-10 flex flex-col gap-6">
+      <div className="relative z-10 flex min-h-0 flex-col gap-5">
         {/* Page heading */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-3">
               <button
@@ -182,7 +157,6 @@ export default function StudyAssistantPage() {
               </button>
 
               <div>
-                {" "}
                 <div className="mb-2 flex items-center gap-2">
                   <div className="rounded-xl bg-purple-100 p-2 text-purple-600">
                     <Bot size={19} />
@@ -192,20 +166,20 @@ export default function StudyAssistantPage() {
                     Your Personal AI Tutor
                   </span>
                 </div>
+
+                <h1 className="text-2xl font-bold tracking-tight text-[#29243b] sm:text-3xl">
+                  AI Study Buddy
+                  <span className="ml-2 inline-block">✦</span>
+                </h1>
+
+                <p className="mt-2 text-sm text-[#9993aa]">
+                  Ask anything, understand everything, and learn smarter.
+                </p>
               </div>
             </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-[#29243b] sm:text-3xl">
-              AI Study Buddy
-              <span className="ml-2 inline-block">✦</span>
-            </h1>
-
-            <p className="mt-2 text-sm text-[#9993aa]">
-              Ask anything, understand everything, and learn smarter.
-            </p>
           </div>
 
-          <div className="hidden items-center gap-2 rounded-2xl border border-purple-100 bg-white/70 px-4 py-3 shadow-sm backdrop-blur-xl sm:flex">
+          <div className="hidden shrink-0 items-center gap-2 rounded-2xl border border-purple-100 bg-white/70 px-4 py-3 shadow-sm backdrop-blur-xl sm:flex">
             <Sparkles size={17} className="text-purple-500" />
             <span className="text-xs font-medium text-[#756d88]">
               Powered by Gemini AI
@@ -213,11 +187,17 @@ export default function StudyAssistantPage() {
           </div>
         </div>
 
-        {/* Main assistant layout */}
-
-        {/* Desktop Conversation Sidebar */}
-        <div className="grid min-h-[650px] grid-cols-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
-          <div className="hidden min-h-0 lg:block">
+        {/* Desktop workspace */}
+        <div
+          className="
+            grid min-h-[650px] grid-cols-1 gap-4
+            lg:h-[calc(100dvh-250px)] lg:min-h-[520px] lg:max-h-[900px]
+            lg:grid-cols-[280px_minmax(0,1fr)]
+            lg:overflow-hidden
+          "
+        >
+          {/* Desktop sidebar */}
+          <div className="hidden min-h-0 overflow-hidden lg:block">
             <ConversationSidebar
               conversations={conversations}
               activeConversationId={activeConversationId}
@@ -225,11 +205,12 @@ export default function StudyAssistantPage() {
               onNewConversation={handleNewConversation}
               onSelectConversation={handleSelectConversation}
               onDeleteConversation={handleDeleteConversation}
+              className="h-full"
             />
           </div>
 
-          {/* Main Chat */}
-          <div className="min-w-0">
+          {/* Main chat */}
+          <div className="min-h-0 min-w-0 overflow-hidden">
             <ChatInterface
               key={activeConversationId ?? "new-conversation"}
               conversationId={activeConversationId}
@@ -244,10 +225,9 @@ export default function StudyAssistantPage() {
           </div>
         </div>
 
-        {/* Mobile Conversation Drawer */}
+        {/* Mobile conversation drawer */}
         {mobileSidebarOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
-            {/* Backdrop */}
+          <div className="fixed inset-0 z-[100] lg:hidden">
             <button
               type="button"
               aria-label="Close conversation history"
@@ -255,7 +235,6 @@ export default function StudyAssistantPage() {
               className="absolute inset-0 bg-[#29243b]/35 backdrop-blur-sm"
             />
 
-            {/* Drawer */}
             <div className="absolute inset-y-0 left-0 flex w-[min(85vw,340px)] flex-col bg-[#faf9ff] p-3 shadow-2xl animate-in slide-in-from-left duration-200">
               <div className="mb-3 flex items-center justify-between px-2 py-1">
                 <div>
