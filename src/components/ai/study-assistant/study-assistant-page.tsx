@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, Sparkles, Menu, X } from "lucide-react";
 
 import ConversationSidebar from "./conversation-sidebar";
@@ -57,6 +57,41 @@ export default function StudyAssistantPage() {
     string | null
   >(null);
   const [loading, setLoading] = useState(true);
+
+  // Fullscreen state
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await workspaceRef.current?.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (error) {
+      console.error("Fullscreen toggle error:", error);
+    }
+  };
+
+  // Keep React state synchronized with browser fullscreen changes.
+  // This also handles exiting with the Escape key.
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(
+        document.fullscreenElement === workspaceRef.current,
+      );
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener(
+        "fullscreenchange",
+        handleFullscreenChange,
+      );
+    };
+  }, []);
 
   const fetchInitialData = useCallback(async () => {
     try {
@@ -189,12 +224,19 @@ export default function StudyAssistantPage() {
 
         {/* Desktop workspace */}
         <div
-          className="
+          ref={workspaceRef}
+          className={`
             grid min-h-[650px] grid-cols-1 gap-4
+            lg:grid-cols-[320px_minmax(0,1fr)]
+            xl:grid-cols-[350px_minmax(0,1fr)]
             lg:h-[calc(100dvh-220px)] lg:min-h-[560px] lg:max-h-[1000px]
-            lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[350px_minmax(0,1fr)]
             lg:overflow-hidden
-          "
+            ${
+              isFullscreen
+                ? "!h-screen !w-screen !max-h-none !min-h-0 !grid-cols-[320px_minmax(0,1fr)] !gap-5 overflow-hidden bg-[#f8f7ff] p-4 sm:p-6 xl:!grid-cols-[350px_minmax(0,1fr)]"
+                : ""
+            }
+          `}
         >
           {/* Desktop sidebar */}
           <div className="hidden min-h-0 overflow-hidden lg:block">
@@ -221,6 +263,8 @@ export default function StudyAssistantPage() {
               onTopicChange={setSelectedTopicId}
               onConversationCreated={handleConversationCreated}
               onConversationUpdated={handleConversationUpdated}
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={toggleFullscreen}
             />
           </div>
         </div>

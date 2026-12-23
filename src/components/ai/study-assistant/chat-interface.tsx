@@ -9,6 +9,8 @@ import {
   Loader2,
   AlertCircle,
   MessageCircle,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 
 import SubjectSelector from "./subject-selector";
@@ -30,6 +32,9 @@ interface ChatInterfaceProps {
   onTopicChange: (topicId: string) => void;
   onConversationCreated: (conversation: AIConversation) => void;
   onConversationUpdated: (conversation: AIConversation) => void;
+  // Fullscreen controls
+  isFullscreen: boolean;
+  onToggleFullscreen: () => void;
 }
 
 export default function ChatInterface({
@@ -41,6 +46,8 @@ export default function ChatInterface({
   onTopicChange,
   onConversationCreated,
   onConversationUpdated,
+  isFullscreen,
+  onToggleFullscreen,
 }: ChatInterfaceProps) {
   const [conversation, setConversation] = useState<AIConversation | null>(null);
 
@@ -293,9 +300,9 @@ export default function ChatInterface({
   return (
     <section className="flex h-[650px] min-h-0 flex-col overflow-hidden rounded-2xl border border-purple-100/80 bg-white/75 shadow-[0_8px_35px_rgba(112,82,180,0.06)] backdrop-blur-xl sm:rounded-[26px] lg:h-full lg:min-h-0">
       {/* Chat Header */}
-      <div className="flex items-center justify-between gap-3 border-b border-purple-100/80 bg-white/60 px-5 py-5 sm:gap-3 sm:px-7 sm:py-4">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-purple-100/80 bg-white/70 px-4 py-4 sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50 sm:h-11 sm:w-11 sm:rounded-2xl">
+          <div className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#8967e8] to-[#a17be9] text-white shadow-md shadow-purple-200/50 sm:rounded-2xl">
             <Bot size={22} />
 
             <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border-2 border-white bg-green-400" />
@@ -313,11 +320,38 @@ export default function ChatInterface({
           </div>
         </div>
 
-        <div className="hidden shrink-0 items-center gap-2 rounded-full border border-green-100 bg-green-50 px-3 py-1.5 sm:flex">
-          <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
-          <span className="text-[10px] font-semibold text-green-700">
-            Ready to help
-          </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden items-center gap-2 rounded-full border border-green-100 bg-green-50 px-3 py-1.5 sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-green-500" />
+            <span className="text-[10px] font-semibold text-green-700">
+              Ready to help
+            </span>
+          </div>
+
+          {/* Fullscreen Toggle */}
+          <button
+            type="button"
+            onClick={onToggleFullscreen}
+            aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+            title={isFullscreen ? "Exit fullscreen (Esc)" : "Enter fullscreen"}
+            className="group flex h-10 items-center justify-center gap-2 rounded-xl border border-purple-100 bg-white px-3 text-purple-600 shadow-sm transition-all duration-200 hover:border-purple-200 hover:bg-purple-50 hover:shadow-md sm:px-4"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize2 size={17} />
+                <span className="hidden text-xs font-semibold sm:inline">
+                  Exit fullscreen
+                </span>
+              </>
+            ) : (
+              <>
+                <Maximize2 size={17} />
+                <span className="hidden text-xs font-semibold sm:inline">
+                  Fullscreen
+                </span>
+              </>
+            )}
+          </button>
         </div>
       </div>
 
