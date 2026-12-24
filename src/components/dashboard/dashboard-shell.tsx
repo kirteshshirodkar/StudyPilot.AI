@@ -33,7 +33,7 @@ const navigation = [
   { label: "AI Study Buddy", href: "/ai-study", icon: Brain },
   { label: "Revision Notes", href: "/revision-notes", icon: NotebookPen },
   { label: "Focus Room", href: "/focus", icon: Timer },
-  { label: "My Progress", href: "/progress", icon: ChartNoAxesCombined },
+  { label: "Analytics", href: "/analytics", icon: ChartNoAxesCombined },
   { label: "Deadlines", href: "/deadlines", icon: Flag },
 ];
 
@@ -146,7 +146,10 @@ export default function DashboardShell({
         <nav className="flex flex-col gap-1.5">
           {navigation.map((item) => {
             const Icon = item.icon;
-            const active = pathname === item.href;
+            const active =
+              pathname === item.href ||
+              (item.href !== "/dashboard" &&
+                pathname.startsWith(`${item.href}/`));
 
             return (
               <Link
