@@ -1,10 +1,10 @@
-
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseUser } from "@/lib/ensure-user";
+import { createNotification } from "@/lib/notifications/notification.service";
 
 const completeSchema = z.object({
   mode: z.literal("FOCUS"),
@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
-        { status: 401 }
+        { status: 401 },
       );
     }
 
@@ -36,15 +36,11 @@ export async function POST(request: NextRequest) {
           message: "Invalid completed focus session details.",
           errors: validation.error.flatten(),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    const {
-      plannedDurationSeconds,
-      subjectId,
-      topicId,
-    } = validation.data;
+    const { plannedDurationSeconds, subjectId, topicId } = validation.data;
 
     if (topicId && !subjectId) {
       return NextResponse.json(
@@ -52,7 +48,7 @@ export async function POST(request: NextRequest) {
           success: false,
           message: "A subject is required when selecting a topic.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -68,7 +64,7 @@ export async function POST(request: NextRequest) {
       if (!subject) {
         return NextResponse.json(
           { success: false, message: "Subject not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
     }
@@ -88,7 +84,7 @@ export async function POST(request: NextRequest) {
       if (!topic) {
         return NextResponse.json(
           { success: false, message: "Topic not found for this subject." },
-          { status: 404 }
+          { status: 404 },
         );
       }
     }
@@ -101,9 +97,7 @@ export async function POST(request: NextRequest) {
           userId: dbUser.id,
           subjectId: subjectId ?? null,
           topicId: topicId ?? null,
-          startedAt: new Date(
-            now.getTime() - plannedDurationSeconds * 1000
-          ),
+          startedAt: new Date(now.getTime() - plannedDurationSeconds * 1000),
           endedAt: now,
           durationSeconds: plannedDurationSeconds,
         },
@@ -128,6 +122,23 @@ export async function POST(request: NextRequest) {
       return { studySession, pomodoroSession };
     });
 
+    // Create a notification after the focus session is saved.
+    try {
+      const durationMinutes = Math.round(plannedDurationSeconds / 60);
+
+      await createNotification({
+        userId: dbUser.id,
+        title: "Focus session completed! 🎉",
+        message: `Great work! You completed a ${durationMinutes}-minute focus session. Keep building your study streak!`,
+        type: "SYSTEM",
+        actionUrl: "/focus",
+        dedupeKey: `pomodoro-focus:${result.pomodoroSession.id}:completed`,
+      });
+    } catch (notificationError) {
+      // Do not fail the completed Pomodoro session if notification creation fails.
+      console.error("POMODORO_NOTIFICATION_ERROR:", notificationError);
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -135,7 +146,7 @@ export async function POST(request: NextRequest) {
         session: result.pomodoroSession,
         studySession: result.studySession,
       },
-      { status: 201 }
+      { status: 201 },
     );
   } catch (error) {
     console.error("POMODORO_COMPLETE_ERROR:", error);
@@ -145,7 +156,7 @@ export async function POST(request: NextRequest) {
         success: false,
         message: "Failed to save completed focus session.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

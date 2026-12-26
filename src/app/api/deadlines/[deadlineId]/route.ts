@@ -1,10 +1,10 @@
-
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseUser } from "@/lib/ensure-user";
+import { createNotification } from "@/lib/notifications/notification.service";
 
 // ==========================================
 // VALIDATION
@@ -14,20 +14,13 @@ const updateDeadlineSchema = z
   .object({
     title: z.string().trim().min(2).max(120).optional(),
 
-    description: z
-      .string()
-      .trim()
-      .max(1000)
-      .nullable()
-      .optional(),
+    description: z.string().trim().max(1000).nullable().optional(),
 
     type: z.enum(["EXAM", "ASSIGNMENT", "OTHER"]).optional(),
 
     priority: z.enum(["LOW", "MEDIUM", "HIGH"]).optional(),
 
-    status: z
-      .enum(["PENDING", "COMPLETED", "MISSED"])
-      .optional(),
+    status: z.enum(["PENDING", "COMPLETED", "MISSED"]).optional(),
 
     subjectId: z.string().min(1).nullable().optional(),
 
@@ -35,19 +28,12 @@ const updateDeadlineSchema = z
 
     dueAt: z.string().datetime({ offset: true }).optional(),
 
-    reminderAt: z
-      .string()
-      .datetime({ offset: true })
-      .nullable()
-      .optional(),
+    reminderAt: z.string().datetime({ offset: true }).nullable().optional(),
   })
   .strict()
-  .refine(
-    (data) => Object.keys(data).length > 0,
-    {
-      message: "At least one field must be provided.",
-    }
-  );
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided.",
+  });
 
 // ==========================================
 // ROUTE CONTEXT
@@ -63,18 +49,12 @@ type RouteContext = {
 // PATCH - UPDATE DEADLINE
 // ==========================================
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: RouteContext
-) {
+export async function PATCH(request: NextRequest, { params }: RouteContext) {
   try {
     const { userId } = await auth();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { deadlineId } = await params;
@@ -82,7 +62,7 @@ export async function PATCH(
     if (!deadlineId) {
       return NextResponse.json(
         { error: "Deadline ID is required." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -93,7 +73,7 @@ export async function PATCH(
     } catch {
       return NextResponse.json(
         { error: "Invalid JSON request body." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -105,7 +85,7 @@ export async function PATCH(
           error: "Please check your deadline information.",
           details: validation.error.flatten().fieldErrors,
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -127,7 +107,7 @@ export async function PATCH(
     if (!existingDeadline) {
       return NextResponse.json(
         { error: "Deadline not found." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -141,9 +121,7 @@ export async function PATCH(
         : existingDeadline.subjectId;
 
     let topicId =
-      data.topicId !== undefined
-        ? data.topicId
-        : existingDeadline.topicId;
+      data.topicId !== undefined ? data.topicId : existingDeadline.topicId;
 
     if (topicId && data.subjectId !== undefined) {
       // If the subject was explicitly changed,
@@ -164,7 +142,7 @@ export async function PATCH(
       if (!topic) {
         return NextResponse.json(
           { error: "Topic not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
@@ -176,10 +154,9 @@ export async function PATCH(
         } else {
           return NextResponse.json(
             {
-              error:
-                "The selected topic does not belong to this subject.",
+              error: "The selected topic does not belong to this subject.",
             },
-            { status: 400 }
+            { status: 400 },
           );
         }
       }
@@ -204,17 +181,16 @@ export async function PATCH(
       if (!topic) {
         return NextResponse.json(
           { error: "Topic not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
       if (subjectId && subjectId !== topic.subjectId) {
         return NextResponse.json(
           {
-            error:
-              "The selected topic does not belong to this subject.",
+            error: "The selected topic does not belong to this subject.",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -239,7 +215,7 @@ export async function PATCH(
       if (!subject) {
         return NextResponse.json(
           { error: "Subject not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
     }
@@ -259,15 +235,12 @@ export async function PATCH(
           : null
         : existingDeadline.reminderAt;
 
-    if (
-      effectiveReminderAt &&
-      effectiveReminderAt > effectiveDueAt
-    ) {
+    if (effectiveReminderAt && effectiveReminderAt > effectiveDueAt) {
       return NextResponse.json(
         {
           error: "Reminder cannot be after the deadline.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -318,7 +291,7 @@ export async function PATCH(
     if (result.count === 0) {
       return NextResponse.json(
         { error: "Deadline not found." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -346,20 +319,53 @@ export async function PATCH(
       },
     });
 
+    // ======================================
+    // DEADLINE STATUS NOTIFICATIONS
+    // ======================================
+
+    try {
+      if (
+        data.status === "COMPLETED" &&
+        existingDeadline.status !== "COMPLETED"
+      ) {
+        await createNotification({
+          userId: user.id,
+          title: "Deadline completed! 🎉",
+          message: `Congratulations! You completed "${deadline?.title ?? existingDeadline.title}". Keep up the great work!`,
+          type: "SYSTEM",
+          actionUrl: "/deadlines",
+          dedupeKey: `deadline-completed:${deadlineId}`,
+        });
+      }
+
+      if (data.status === "PENDING" && existingDeadline.status !== "PENDING") {
+        await createNotification({
+          userId: user.id,
+          title: "Deadline reopened",
+          message: `"${deadline?.title ?? existingDeadline.title}" has been marked as pending again.`,
+          type: "SYSTEM",
+          actionUrl: "/deadlines",
+          dedupeKey: `deadline-reopened:${deadlineId}:${Date.now()}`,
+        });
+      }
+    } catch (notificationError) {
+      console.error("DEADLINE_STATUS_NOTIFICATION_ERROR:", notificationError);
+    }
+
     return NextResponse.json(
       {
         success: true,
         message: "Deadline updated successfully.",
         deadline,
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Update deadline failed:", error);
 
     return NextResponse.json(
       { error: "Unable to update deadline." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -368,18 +374,12 @@ export async function PATCH(
 // DELETE - DELETE DEADLINE
 // ==========================================
 
-export async function DELETE(
-  _request: NextRequest,
-  { params }: RouteContext
-) {
+export async function DELETE(_request: NextRequest, { params }: RouteContext) {
   try {
     const { userId } = await auth();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { deadlineId } = await params;
@@ -387,7 +387,7 @@ export async function DELETE(
     if (!deadlineId) {
       return NextResponse.json(
         { error: "Deadline ID is required." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -403,7 +403,7 @@ export async function DELETE(
     if (result.count === 0) {
       return NextResponse.json(
         { error: "Deadline not found." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -412,14 +412,14 @@ export async function DELETE(
         success: true,
         message: "Deadline deleted successfully.",
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     console.error("Delete deadline failed:", error);
 
     return NextResponse.json(
       { error: "Unable to delete deadline." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
