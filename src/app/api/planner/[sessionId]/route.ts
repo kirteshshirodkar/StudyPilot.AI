@@ -1,10 +1,10 @@
-
 import { auth } from "@clerk/nextjs/server";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
 import { prisma } from "@/lib/prisma";
 import { ensureDatabaseUser } from "@/lib/ensure-user";
+import { createNotification } from "@/lib/notifications/notification.service";
 
 // ==========================================
 // VALIDATION
@@ -20,33 +20,17 @@ const updateSessionSchema = z
 
     topicId: z.string().nullable().optional(),
 
-    scheduledStartAt: z
-      .string()
-      .datetime({ offset: true })
-      .optional(),
+    scheduledStartAt: z.string().datetime({ offset: true }).optional(),
 
-    scheduledEndAt: z
-      .string()
-      .datetime({ offset: true })
-      .optional(),
+    scheduledEndAt: z.string().datetime({ offset: true }).optional(),
 
     status: z
-      .enum([
-        "SCHEDULED",
-        "IN_PROGRESS",
-        "COMPLETED",
-        "SKIPPED",
-        "CANCELLED",
-      ])
+      .enum(["SCHEDULED", "IN_PROGRESS", "COMPLETED", "SKIPPED", "CANCELLED"])
       .optional(),
   })
-  .refine(
-    (data) =>
-      Object.values(data).some((value) => value !== undefined),
-    {
-      message: "At least one field must be provided.",
-    }
-  );
+  .refine((data) => Object.values(data).some((value) => value !== undefined), {
+    message: "At least one field must be provided.",
+  });
 
 // ==========================================
 // PATCH - UPDATE PLANNED STUDY SESSION
@@ -54,17 +38,14 @@ const updateSessionSchema = z
 
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ sessionId: string }> }
+  { params }: { params: Promise<{ sessionId: string }> },
 ) {
   try {
     // Authentication
     const { userId } = await auth();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const user = await ensureDatabaseUser(userId);
@@ -75,18 +56,17 @@ export async function PATCH(
     // FIND EXISTING SESSION
     // ==========================================
 
-    const existingSession =
-      await prisma.plannedStudySession.findFirst({
-        where: {
-          id: sessionId,
-          userId: user.id,
-        },
-      });
+    const existingSession = await prisma.plannedStudySession.findFirst({
+      where: {
+        id: sessionId,
+        userId: user.id,
+      },
+    });
 
     if (!existingSession) {
       return NextResponse.json(
         { error: "Planned study session not found." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -101,7 +81,7 @@ export async function PATCH(
     } catch {
       return NextResponse.json(
         { error: "Invalid JSON request body." },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -113,7 +93,7 @@ export async function PATCH(
           error: "Invalid session data.",
           details: validation.error.flatten(),
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -136,7 +116,7 @@ export async function PATCH(
         {
           error: "End time must be after start time.",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -145,14 +125,10 @@ export async function PATCH(
     // ==========================================
 
     let finalSubjectId =
-      data.subjectId !== undefined
-        ? data.subjectId
-        : existingSession.subjectId;
+      data.subjectId !== undefined ? data.subjectId : existingSession.subjectId;
 
     let finalTopicId =
-      data.topicId !== undefined
-        ? data.topicId
-        : existingSession.topicId;
+      data.topicId !== undefined ? data.topicId : existingSession.topicId;
 
     // If the subject changes without a new topic,
     // clear the previously selected topic.
@@ -179,7 +155,7 @@ export async function PATCH(
       if (!subject) {
         return NextResponse.json(
           { error: "Subject not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
     }
@@ -203,20 +179,17 @@ export async function PATCH(
       if (!topic || topic.subject.userId !== user.id) {
         return NextResponse.json(
           { error: "Topic not found." },
-          { status: 404 }
+          { status: 404 },
         );
       }
 
-      if (
-        finalSubjectId &&
-        finalSubjectId !== topic.subjectId
-      ) {
+      if (finalSubjectId && finalSubjectId !== topic.subjectId) {
         return NextResponse.json(
           {
             error:
               "The selected topic does not belong to the selected subject.",
           },
-          { status: 400 }
+          { status: 400 },
         );
       }
 
@@ -232,47 +205,42 @@ export async function PATCH(
 
     const finalStatus = data.status ?? existingSession.status;
 
-    if (
-      finalStatus === "SCHEDULED" ||
-      finalStatus === "IN_PROGRESS"
-    ) {
-      const overlappingSession =
-        await prisma.plannedStudySession.findFirst({
-          where: {
-            userId: user.id,
+    if (finalStatus === "SCHEDULED" || finalStatus === "IN_PROGRESS") {
+      const overlappingSession = await prisma.plannedStudySession.findFirst({
+        where: {
+          userId: user.id,
 
-            id: {
-              not: sessionId,
-            },
-
-            status: {
-              in: ["SCHEDULED", "IN_PROGRESS"],
-            },
-
-            scheduledStartAt: {
-              lt: endAt,
-            },
-
-            scheduledEndAt: {
-              gt: startAt,
-            },
+          id: {
+            not: sessionId,
           },
-          select: {
-            id: true,
-            title: true,
-            scheduledStartAt: true,
-            scheduledEndAt: true,
+
+          status: {
+            in: ["SCHEDULED", "IN_PROGRESS"],
           },
-        });
+
+          scheduledStartAt: {
+            lt: endAt,
+          },
+
+          scheduledEndAt: {
+            gt: startAt,
+          },
+        },
+        select: {
+          id: true,
+          title: true,
+          scheduledStartAt: true,
+          scheduledEndAt: true,
+        },
+      });
 
       if (overlappingSession) {
         return NextResponse.json(
           {
-            error:
-              "This session overlaps with another scheduled session.",
+            error: "This session overlaps with another scheduled session.",
             conflictingSession: overlappingSession,
           },
-          { status: 409 }
+          { status: 409 },
         );
       }
     }
@@ -287,7 +255,7 @@ export async function PATCH(
       completedAt =
         data.status === "COMPLETED"
           ? existingSession.status === "COMPLETED"
-            ? existingSession.completedAt ?? new Date()
+            ? (existingSession.completedAt ?? new Date())
             : new Date()
           : null;
     }
@@ -296,56 +264,122 @@ export async function PATCH(
     // UPDATE SESSION
     // ==========================================
 
-    const updatedSession =
-      await prisma.plannedStudySession.update({
-        where: {
-          id: existingSession.id,
-        },
+    const updatedSession = await prisma.plannedStudySession.update({
+      where: {
+        id: existingSession.id,
+      },
 
-        data: {
-          title: data.title ?? existingSession.title,
+      data: {
+        title: data.title ?? existingSession.title,
 
-          description:
-            data.description !== undefined
-              ? data.description?.trim() || null
-              : existingSession.description,
+        description:
+          data.description !== undefined
+            ? data.description?.trim() || null
+            : existingSession.description,
 
-          subjectId: finalSubjectId,
-          topicId: finalTopicId,
+        subjectId: finalSubjectId,
+        topicId: finalTopicId,
 
-          scheduledStartAt: startAt,
-          scheduledEndAt: endAt,
+        scheduledStartAt: startAt,
+        scheduledEndAt: endAt,
 
-          status: finalStatus,
-          completedAt,
-        },
+        status: finalStatus,
+        completedAt,
+      },
 
-        include: {
-          subject: {
-            select: {
-              id: true,
-              name: true,
-              color: true,
-            },
-          },
-
-          topic: {
-            select: {
-              id: true,
-              title: true,
-            },
-          },
-
-          studySession: {
-            select: {
-              id: true,
-              startedAt: true,
-              endedAt: true,
-              durationSeconds: true,
-            },
+      include: {
+        subject: {
+          select: {
+            id: true,
+            name: true,
+            color: true,
           },
         },
+
+        topic: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+
+        studySession: {
+          select: {
+            id: true,
+            startedAt: true,
+            endedAt: true,
+            durationSeconds: true,
+          },
+        },
+      },
+    });
+
+    // ==========================================
+    // CREATE PLANNER NOTIFICATIONS
+    // ==========================================
+
+    const notificationTasks: Promise<unknown>[] = [];
+
+    // 1. SESSION COMPLETED
+    if (data.status === "COMPLETED" && existingSession.status !== "COMPLETED") {
+      notificationTasks.push(
+        createNotification({
+          userId: user.id,
+          title: "Study session completed! 🎉",
+          message: `Great job! You completed "${updatedSession.title}". Keep up the consistency!`,
+          type: "SYSTEM",
+          actionUrl: "/planner",
+          dedupeKey: `planner-session-completed:${sessionId}:${updatedSession.completedAt?.toISOString()}`,
+        }),
+      );
+    }
+
+    // 2. SESSION CANCELLED
+    if (data.status === "CANCELLED" && existingSession.status !== "CANCELLED") {
+      notificationTasks.push(
+        createNotification({
+          userId: user.id,
+          title: "Study session cancelled",
+          message: `Your study session "${updatedSession.title}" has been cancelled.`,
+          type: "SYSTEM",
+          actionUrl: "/planner",
+          dedupeKey: `planner-session-cancelled:${sessionId}:${existingSession.status}`,
+        }),
+      );
+    }
+
+    // 3. SESSION RESCHEDULED
+    const scheduleChanged =
+      startAt.getTime() !== existingSession.scheduledStartAt.getTime() ||
+      endAt.getTime() !== existingSession.scheduledEndAt.getTime();
+
+    if (scheduleChanged) {
+      const newStartDate = startAt.toLocaleString("en-IN", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Kolkata",
       });
+
+      notificationTasks.push(
+        createNotification({
+          userId: user.id,
+          title: "Study session rescheduled 📅",
+          message: `"${updatedSession.title}" has been moved to ${newStartDate}. Check your updated study plan.`,
+          type: "SYSTEM",
+          actionUrl: "/planner",
+          dedupeKey: `planner-session-rescheduled:${sessionId}:${startAt.toISOString()}:${endAt.toISOString()}`,
+        }),
+      );
+    }
+
+    // Execute notifications without affecting the session update.
+    const notificationResults = await Promise.allSettled(notificationTasks);
+
+    notificationResults.forEach((result) => {
+      if (result.status === "rejected") {
+        console.error("PLANNER_UPDATE_NOTIFICATION_ERROR:", result.reason);
+      }
+    });
 
     return NextResponse.json({
       success: true,
@@ -357,7 +391,7 @@ export async function PATCH(
 
     return NextResponse.json(
       { error: "Failed to update planned study session." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -368,17 +402,14 @@ export async function PATCH(
 
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ sessionId: string }> }
+  { params }: { params: Promise<{ sessionId: string }> },
 ) {
   try {
     // Authentication
     const { userId } = await auth();
 
     if (!userId) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const user = await ensureDatabaseUser(userId);
@@ -399,7 +430,7 @@ export async function DELETE(
     if (result.count === 0) {
       return NextResponse.json(
         { error: "Planned study session not found." },
-        { status: 404 }
+        { status: 404 },
       );
     }
 
@@ -412,7 +443,7 @@ export async function DELETE(
 
     return NextResponse.json(
       { error: "Failed to delete planned study session." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

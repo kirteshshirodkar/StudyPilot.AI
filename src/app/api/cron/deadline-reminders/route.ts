@@ -10,10 +10,7 @@ export async function GET(request: NextRequest) {
     const authHeader = request.headers.get("authorization");
     const cronSecret = process.env.CRON_SECRET;
 
-    if (
-      !cronSecret ||
-      authHeader !== `Bearer ${cronSecret}`
-    ) {
+    if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json(
         { success: false, message: "Unauthorized" },
         { status: 401 }
@@ -21,6 +18,11 @@ export async function GET(request: NextRequest) {
     }
 
     const now = new Date();
+
+    // Daily cron: look ahead 26 hours for study sessions.
+    const reminderWindowEnd = new Date(
+      now.getTime() + 26 * 60 * 60 * 1000
+    );
 
     // ======================================
     // FIND UPCOMING DEADLINE REMINDERS
@@ -68,7 +70,28 @@ export async function GET(request: NextRequest) {
     });
 
     // ======================================
-    // CREATE UPCOMING REMINDERS
+    // FIND UPCOMING STUDY SESSIONS
+    // ======================================
+
+    const upcomingSessions =
+      await prisma.plannedStudySession.findMany({
+        where: {
+          status: "SCHEDULED",
+          scheduledStartAt: {
+            gte: now,
+            lte: reminderWindowEnd,
+          },
+        },
+        select: {
+          id: true,
+          userId: true,
+          title: true,
+          scheduledStartAt: true,
+        },
+      });
+
+    // ======================================
+    // CREATE DEADLINE REMINDERS
     // ======================================
 
     const reminderResults = await Promise.allSettled(
@@ -101,6 +124,36 @@ export async function GET(request: NextRequest) {
       )
     );
 
+    // ======================================
+    // CREATE STUDY SESSION REMINDERS
+    // ======================================
+
+    const studySessionResults = await Promise.allSettled(
+      upcomingSessions.map((session) => {
+        const sessionStart = session.scheduledStartAt.toLocaleString(
+          "en-IN",
+          {
+            dateStyle: "medium",
+            timeStyle: "short",
+            timeZone: "Asia/Kolkata",
+          }
+        );
+
+        return createNotification({
+          userId: session.userId,
+          title: "Upcoming study session 📚",
+          message: `Your study session "${session.title}" starts at ${sessionStart}. Get ready to focus!`,
+          type: "STUDY_SESSION_REMINDER",
+          actionUrl: "/planner",
+          dedupeKey: `study-session-reminder:${session.id}:${session.scheduledStartAt.toISOString()}`,
+        });
+      })
+    );
+
+    // ======================================
+    // CALCULATE RESULTS
+    // ======================================
+
     const countCreated = (results: PromiseSettledResult<unknown>[]) =>
       results.filter(
         (result) =>
@@ -112,36 +165,54 @@ export async function GET(request: NextRequest) {
 
     const remindersCreated = countCreated(reminderResults);
     const overdueCreated = countCreated(overdueResults);
+    const studySessionRemindersCreated = countCreated(
+      studySessionResults
+    );
 
     const failed =
       countFailed(reminderResults) +
-      countFailed(overdueResults);
+      countFailed(overdueResults) +
+      countFailed(studySessionResults);
+
+    const totalChecked =
+      reminderDeadlines.length +
+      overdueDeadlines.length +
+      upcomingSessions.length;
+
+    const totalCreated =
+      remindersCreated +
+      overdueCreated +
+      studySessionRemindersCreated;
 
     return NextResponse.json({
       success: true,
-      message: "Deadline reminder job completed.",
+      message: "Notification cron job completed.",
       data: {
-        remindersChecked: reminderDeadlines.length,
-        remindersCreated,
-        overdueChecked: overdueDeadlines.length,
-        overdueCreated,
-        duplicatesSkipped:
-          reminderDeadlines.length +
-          overdueDeadlines.length -
-          remindersCreated -
-          overdueCreated -
-          failed,
+        deadlineReminders: {
+          checked: reminderDeadlines.length,
+          created: remindersCreated,
+        },
+        overdueDeadlines: {
+          checked: overdueDeadlines.length,
+          created: overdueCreated,
+        },
+        studySessionReminders: {
+          checked: upcomingSessions.length,
+          created: studySessionRemindersCreated,
+        },
+        duplicatesSkipped: totalChecked - totalCreated - failed,
         failed,
         executedAt: now.toISOString(),
+        studySessionLookaheadHours: 26,
       },
     });
   } catch (error) {
-    console.error("DEADLINE_REMINDER_CRON_ERROR:", error);
+    console.error("NOTIFICATION_CRON_ERROR:", error);
 
     return NextResponse.json(
       {
         success: false,
-        message: "Failed to process deadline reminders.",
+        message: "Failed to process scheduled notifications.",
       },
       { status: 500 }
     );

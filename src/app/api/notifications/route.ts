@@ -50,11 +50,49 @@ export async function GET(request: NextRequest) {
       Math.max(1, Number(searchParams.get("limit")) || 20),
     );
 
-    const unreadOnly = searchParams.get("unreadOnly") === "true";
+    const status = searchParams.get("status") || "all";
+    const type = searchParams.get("type") || "all";
+    const search = searchParams.get("search")?.trim() || "";
+
+    const notificationTypes = [
+      "DEADLINE_REMINDER",
+      "DEADLINE_OVERDUE",
+      "STUDY_SESSION_REMINDER",
+      "STUDY_GOAL",
+      "STREAK",
+      "SYSTEM",
+    ] as const;
+
+    const validType = notificationTypes.find(
+      (notificationType) => notificationType === type,
+    );
 
     const where = {
       userId: user.id,
-      ...(unreadOnly ? { isRead: false } : {}),
+
+      ...(status === "unread" ? { isRead: false } : {}),
+      ...(status === "read" ? { isRead: true } : {}),
+
+      ...(validType ? { type: validType } : {}),
+
+      ...(search
+        ? {
+            OR: [
+              {
+                title: {
+                  contains: search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                message: {
+                  contains: search,
+                  mode: "insensitive" as const,
+                },
+              },
+            ],
+          }
+        : {}),
     };
 
     const [notifications, total, unreadCount] = await Promise.all([

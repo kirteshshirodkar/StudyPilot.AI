@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useClerk } from "@clerk/nextjs";
+import NotificationBell from "@/components/notifications/notification-bell";
 import Image from "next/image";
 import {
   LayoutDashboard,
@@ -283,13 +284,7 @@ export default function DashboardShell({
               Your journey starts today ✨
             </span>
 
-            <button
-              className="relative rounded-xl bg-white/80 p-3 text-[#77728e] shadow-sm transition hover:text-[#8967e8]"
-              aria-label="Notifications"
-            >
-              <Bell size={19} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#f39b9b] ring-2 ring-white" />
-            </button>
+            <NotificationBell />
 
             <div ref={topbarAccountRef} className="relative">
               <button
