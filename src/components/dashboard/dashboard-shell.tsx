@@ -262,15 +262,19 @@ export default function DashboardShell({
               <Menu size={21} />
             </button>
 
-            <div className="hidden items-center gap-2 rounded-xl bg-[#f5f2fc] px-4 py-2.5 sm:flex">
-              <Search size={17} className="text-[#9993aa]" />
-              <input
-                placeholder="Search anything..."
-                className="w-44 bg-transparent text-sm outline-none placeholder:text-[#aaa5b8]"
-              />
-              <span className="rounded-md bg-white px-1.5 py-0.5 text-[10px] text-[#9993aa]">
-                /
-              </span>
+            <div className="hidden items-center gap-3 rounded-xl border border-[#eee8fc] bg-gradient-to-r from-[#f8f5ff] to-[#f1edff] px-4 py-2.5 sm:flex">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#8968e8] shadow-sm">
+                <Sparkles size={17} />
+              </div>
+
+              <div className="flex flex-col">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#a197bc]">
+                  Your daily reminder
+                </span>
+                <span className="text-xs font-semibold text-[#62558c]">
+                  Small steps every day lead to big results.
+                </span>
+              </div>
             </div>
 
             <div className="sm:hidden">
